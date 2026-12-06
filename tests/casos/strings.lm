@@ -1,0 +1,2 @@
+let s = "a\nb\t\"c\" \\ \q"
+let g = f"x{a}"

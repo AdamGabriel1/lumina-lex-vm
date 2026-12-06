@@ -1,0 +1,7 @@
+let v = [
+  1,
+      2,  # no meio
+  3
+]
+let w = foo(
+	bar)

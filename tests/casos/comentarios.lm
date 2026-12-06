@@ -1,0 +1,4 @@
+/* bloco
+   com linhas */ let x = 1 /* meio */
+# comentario
+let y = 2 # fim
