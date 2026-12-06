@@ -1,0 +1,232 @@
+// lumavm: maquina virtual de pilha pequena em OFS (item 9 de IDEIAS-OFS.md).
+//
+// Linguagem de montagem (uma instrucao por linha; ';' inicia comentario; "rotulo:" define um salto):
+//   PUSH n   DUP   POP   ADD   SUB   MUL   DIV   MOD   LT   EQ
+//   LOAD i   STORE i        (variaveis 0..15)
+//   JMP rotulo   JZ rotulo  (JZ salta se o topo for 0; desempilha)
+//   PRINT                   (imprime e desempilha)
+//   HALT
+//
+// Montagem em duas passagens (rotulos podem vir depois do uso). Erros de montagem e de execucao
+// sao devolvidos como texto; a execucao para no HALT, no fim do codigo ou no limite de passos.
+// Inteiros de 64 bits com sinal (stone do OFS).
+
+namespace lumavm {
+    vein eh_espaco(c: stone) -> bool { return c == 32 || c == 9 || c == 13; }
+
+    // Remove espacos das pontas e, se houver ';', corta o comentario.
+    vein limpa(s: obsidian) -> obsidian {
+        forge n: stone = ofs_str_len(s);
+        forge fim: stone = n;
+        forge k: stone = 0;
+        while (k < n) {
+            if (ofs_str_char_at(s, k) == 59) { fim = k; break; }
+            k = k + 1;
+        }
+        forge ini: stone = 0;
+        while (ini < fim && eh_espaco(ofs_str_char_at(s, ini))) { ini = ini + 1; }
+        while (fim > ini && eh_espaco(ofs_str_char_at(s, fim - 1))) { fim = fim - 1; }
+        return ofs_str_substr(s, ini, fim - ini);
+    }
+
+    // Posicao do primeiro espaco ou -1.
+    vein espaco_em(s: obsidian) -> stone {
+        forge i: stone = 0;
+        while (i < ofs_str_len(s)) {
+            if (eh_espaco(ofs_str_char_at(s, i))) { return i; }
+            i = i + 1;
+        }
+        return -1;
+    }
+
+    vein eh_numero(s: obsidian) -> bool {
+        forge n: stone = ofs_str_len(s);
+        if (n == 0) { return false; }
+        forge i: stone = 0;
+        if (ofs_str_char_at(s, 0) == 45) {
+            if (n == 1) { return false; }
+            i = 1;
+        }
+        while (i < n) {
+            forge c: stone = ofs_str_char_at(s, i);
+            if (c < 48 || c > 57) { return false; }
+            i = i + 1;
+        }
+        return true;
+    }
+
+    vein numero(s: obsidian) -> stone {
+        forge n: stone = ofs_str_len(s);
+        forge i: stone = 0;
+        forge sinal: stone = 1;
+        if (ofs_str_char_at(s, 0) == 45) { sinal = -1; i = 1; }
+        forge v: stone = 0;
+        while (i < n) {
+            v = v * 10 + (ofs_str_char_at(s, i) - 48);
+            i = i + 1;
+        }
+        return v * sinal;
+    }
+
+    // Codigo numerico da instrucao (-1 se desconhecida).
+    vein codigo_op(nome: obsidian) -> stone {
+        if (nome == "PUSH") { return 1; }
+        if (nome == "DUP") { return 2; }
+        if (nome == "POP") { return 3; }
+        if (nome == "ADD") { return 4; }
+        if (nome == "SUB") { return 5; }
+        if (nome == "MUL") { return 6; }
+        if (nome == "DIV") { return 7; }
+        if (nome == "MOD") { return 8; }
+        if (nome == "LT") { return 9; }
+        if (nome == "EQ") { return 10; }
+        if (nome == "LOAD") { return 11; }
+        if (nome == "STORE") { return 12; }
+        if (nome == "JMP") { return 13; }
+        if (nome == "JZ") { return 14; }
+        if (nome == "PRINT") { return 15; }
+        if (nome == "HALT") { return 16; }
+        return -1;
+    }
+
+    // Quantos argumentos a instrucao leva (0 ou 1).
+    vein aridade(cod: stone) -> stone {
+        if (cod == 1 || cod == 11 || cod == 12 || cod == 13 || cod == 14) { return 1; }
+        return 0;
+    }
+
+    // Monta src. Devolve "" se ok, ou a mensagem do primeiro erro.
+    // codigos[i] e argumentos[i] (numero, ou posicao do rotulo para JMP/JZ) descrevem a instrucao i.
+    vein monta(src: obsidian, codigos: Array<stone>, argumentos: Array<stone>) -> obsidian {
+        forge nomes: Array<obsidian> = [];
+        forge textos: Array<obsidian> = [];
+        forge rot_nome: Array<obsidian> = [];
+        forge rot_pos: Array<stone> = [];
+        forge linha_no: stone = 0;
+        forge p: stone = 0;
+        forge total: stone = ofs_str_len(src);
+        while (p <= total) {
+            forge fim: stone = p;
+            while (fim < total && ofs_str_char_at(src, fim) != 10) { fim = fim + 1; }
+            forge l: obsidian = limpa(ofs_str_substr(src, p, fim - p));
+            linha_no = linha_no + 1;
+            if (ofs_str_len(l) > 0) {
+                if (ofs_str_char_at(l, ofs_str_len(l) - 1) == 58) {
+                    ofs_array_push(rot_nome, ofs_str_substr(l, 0, ofs_str_len(l) - 1));
+                    ofs_array_push(rot_pos, ofs_array_len(nomes));
+                } else {
+                    forge sp: stone = espaco_em(l);
+                    forge nome: obsidian = l;
+                    forge arg: obsidian = "";
+                    if (sp >= 0) {
+                        nome = ofs_str_substr(l, 0, sp);
+                        arg = limpa(ofs_str_substr(l, sp, ofs_str_len(l) - sp));
+                    }
+                    ofs_array_push(nomes, nome);
+                    ofs_array_push(textos, arg);
+                }
+            }
+            p = fim + 1;
+        }
+        // segunda passagem: codigos e argumentos
+        forge i: stone = 0;
+        while (i < ofs_array_len(nomes)) {
+            forge nome2: obsidian = ofs_array_get(nomes, i);
+            forge arg2: obsidian = ofs_array_get(textos, i);
+            forge cod: stone = codigo_op(nome2);
+            if (cod < 0) { return "instrucao desconhecida: " + nome2; }
+            if (aridade(cod) == 0 && ofs_str_len(arg2) > 0) { return nome2 + " nao recebe argumento"; }
+            if (aridade(cod) == 1 && ofs_str_len(arg2) == 0) { return nome2 + " precisa de argumento"; }
+            forge valor: stone = 0;
+            if (cod == 13 || cod == 14) {
+                forge achou = false;
+                forge r: stone = 0;
+                while (r < ofs_array_len(rot_nome)) {
+                    if (ofs_str_eq(ofs_array_get(rot_nome, r), arg2)) {
+                        valor = ofs_array_get(rot_pos, r);
+                        achou = true;
+                    }
+                    r = r + 1;
+                }
+                if (!achou) { return "rotulo nao definido: " + arg2; }
+            } else if (aridade(cod) == 1) {
+                if (!eh_numero(arg2)) { return "argumento invalido: " + arg2; }
+                valor = numero(arg2);
+            }
+            ofs_array_push(codigos, cod);
+            ofs_array_push(argumentos, valor);
+            i = i + 1;
+        }
+        return "";
+    }
+
+    // Executa o programa montado. Devolve "" se terminou (HALT ou fim do codigo), ou o erro.
+    // A saida do PRINT vai para `saida`.
+    vein executa(codigos: Array<stone>, argumentos: Array<stone>, saida: Array<obsidian>) -> obsidian {
+        forge pilha: Array<stone> = [];
+        forge mem: Array<stone> = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        forge pc: stone = 0;
+        forge passos: stone = 0;
+        forge n: stone = ofs_array_len(codigos);
+        while (pc < n) {
+            passos = passos + 1;
+            if (passos > 1000000) { return "limite de passos excedido"; }
+            forge cod: stone = ofs_array_get(codigos, pc);
+            forge arg: stone = ofs_array_get(argumentos, pc);
+            pc = pc + 1;
+            if (cod == 16) { return ""; }
+            if ((cod == 11 || cod == 12) && (arg < 0 || arg > 15)) { return "variavel fora de 0..15"; }
+            if (cod == 1) {
+                ofs_array_push(pilha, arg);
+            } else if (cod == 2) {
+                if (ofs_array_len(pilha) < 1) { return "pilha vazia em DUP"; }
+                ofs_array_push(pilha, ofs_array_get(pilha, ofs_array_len(pilha) - 1));
+            } else if (cod == 3) {
+                if (ofs_array_len(pilha) < 1) { return "pilha vazia em POP"; }
+                ofs_array_pop(pilha);
+            } else if (cod >= 4 && cod <= 10) {
+                if (ofs_array_len(pilha) < 2) { return "pilha com menos de dois valores"; }
+                forge b: stone = ofs_array_pop(pilha);
+                forge a: stone = ofs_array_pop(pilha);
+                forge r: stone = 0;
+                if (cod == 4) { r = a + b; }
+                else if (cod == 5) { r = a - b; }
+                else if (cod == 6) { r = a * b; }
+                else if (cod == 7) {
+                    if (b == 0) { return "divisao por zero"; }
+                    r = a / b;
+                }
+                else if (cod == 8) {
+                    if (b == 0) { return "divisao por zero"; }
+                    r = a % b;
+                }
+                else if (cod == 9) { if (a < b) { r = 1; } }
+                else { if (a == b) { r = 1; } }
+                ofs_array_push(pilha, r);
+            } else if (cod == 11) {
+                ofs_array_push(pilha, ofs_array_get(mem, arg));
+            } else if (cod == 12) {
+                if (ofs_array_len(pilha) < 1) { return "pilha vazia em STORE"; }
+                ofs_array_set(mem, arg, ofs_array_pop(pilha));
+            } else if (cod == 13) {
+                pc = arg;
+            } else if (cod == 14) {
+                if (ofs_array_len(pilha) < 1) { return "pilha vazia em JZ"; }
+                if (ofs_array_pop(pilha) == 0) { pc = arg; }
+            } else if (cod == 15) {
+                if (ofs_array_len(pilha) < 1) { return "pilha vazia em PRINT"; }
+                ofs_array_push(saida, "" + ofs_array_pop(pilha));
+            }
+        }
+        return "";
+    }
+
+    // Monta e executa; a saida (PRINT) vai para `saida`. Devolve "" ou o erro (de montagem ou de execucao).
+    vein roda(src: obsidian, saida: Array<obsidian>) -> obsidian {
+        forge codigos: Array<stone> = [];
+        forge argumentos: Array<stone> = [];
+        forge e: obsidian = monta(src, codigos, argumentos);
+        if (ofs_str_len(e) > 0) { return "montagem: " + e; }
+        return executa(codigos, argumentos, saida);
+    }
+}

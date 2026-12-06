@@ -1,0 +1,33 @@
+// Testes da maquina virtual lumavm: programas em montagem e a saida/erro esperados.
+attach {F:../vm/lumavm.ofs}
+
+vein caso(nome: obsidian, src: obsidian) -> void {
+    forge saida: Array<obsidian> = [];
+    forge e: obsidian = lumavm.roda(src, saida);
+    forge texto: obsidian = "";
+    forge i: stone = 0;
+    while (i < ofs_array_len(saida)) {
+        texto = texto + ofs_array_get(saida, i) + " ";
+        i = i + 1;
+    }
+    echo(nome + ": saida=[" + texto + "] erro=[" + e + "]");
+}
+
+core main() {
+    caso("soma", "PUSH 2\nPUSH 3\nADD\nPRINT\nHALT");
+    caso("fatorial 5", "PUSH 5\nSTORE 0\nPUSH 1\nSTORE 1\nloop:\nLOAD 0\nJZ fim\nLOAD 1\nLOAD 0\nMUL\nSTORE 1\nLOAD 0\nPUSH 1\nSUB\nSTORE 0\nJMP loop\nfim:\nLOAD 1\nPRINT");
+    caso("soma 1..10", "PUSH 0\nSTORE 0\nPUSH 10\nSTORE 1\ntopo:\nLOAD 1\nJZ acabou\nLOAD 0\nLOAD 1\nADD\nSTORE 0\nLOAD 1\nPUSH 1\nSUB\nSTORE 1\nJMP topo\nacabou:\nLOAD 0\nPRINT");
+    caso("comentarios", "; ola\n\nPUSH 7 ; sete\nPRINT");
+    caso("comparacoes", "PUSH 3\nPUSH 5\nLT\nPRINT\nPUSH 5\nPUSH 5\nEQ\nPRINT\nPUSH 6\nPUSH 5\nLT\nPRINT");
+    caso("mod negativo", "PUSH -7\nPUSH 3\nMOD\nPRINT");
+    caso("dup", "PUSH 4\nDUP\nMUL\nPRINT");
+    caso("divisao por zero", "PUSH 1\nPUSH 0\nDIV\nPRINT");
+    caso("pilha vazia", "ADD");
+    caso("instrucao desconhecida", "FOO");
+    caso("rotulo ausente", "JMP nada");
+    caso("argumento faltando", "PUSH");
+    caso("argumento invalido", "PUSH x1");
+    caso("variavel fora", "PUSH 1\nSTORE 16");
+    caso("sem HALT termina no fim", "PUSH 9\nPRINT");
+    caso("laco infinito", "x:\nJMP x");
+}

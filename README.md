@@ -12,6 +12,14 @@ Port do lexer Python do Lumina (`../Lumina/lumina/lexer/lexer.py` e `tokens.py`)
 | `tests/run.sh` | Paridade: compara a saida do OFS com a do Python em cada arquivo do corpus. |
 | `tests/casos/*.lm` | Casos sinteticos: numeros, escapes, f-string, comentarios, continuacao entre parenteses, blocos, CRLF, UTF-8 e erro. |
 
+## Item 9: maquina virtual de pilha (`vm/lumavm.ofs`)
+
+Maquina de pilha pequena com montador de texto (duas passagens, rotulos) e execucao.
+Instrucoes: `PUSH n DUP POP ADD SUB MUL DIV MOD LT EQ LOAD i STORE i JMP JZ PRINT HALT`; 16 variaveis.
+Erros de montagem e de execucao (divisao por zero, pilha vazia, rotulo ausente, limite de 1.000.000 de passos) voltam como texto.
+Testes: `bash tests/run_vm.sh` (compara com `tests/expected_vm.txt`; 16 casos, incluindo fatorial e soma com laco).
+Limite: `MOD` segue a convencao de C (`-7 MOD 3 = -1`); o Python daria `2`.
+
 ## Uso
 
 ```bash
