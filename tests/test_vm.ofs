@@ -30,4 +30,8 @@ core main() {
     caso("variavel fora", "PUSH 1\nSTORE 16");
     caso("sem HALT termina no fim", "PUSH 9\nPRINT");
     caso("laco infinito", "x:\nJMP x");
+    caso("64 bits maximo", "PUSH 9223372036854775807\nPRINT");
+    caso("literal fora de 64 bits", "PUSH 99999999999999999999");
+    caso("rotulo duplicado", "a:\nPUSH 1\na:\nHALT");
+    caso("rotulo com espaco antes do dois-pontos", "PUSH 1\nJMP fim\nPUSH 2\nPRINT\nfim :\nPUSH 3\nPRINT");
 }

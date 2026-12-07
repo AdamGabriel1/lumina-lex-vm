@@ -1,4 +1,4 @@
-# ofs-fase5: lexer do Lumina em OFS (item 8 de `../IDEIAS-OFS.md`)
+# lumina-lex-vm: lexer do Lumina em OFS (item 8 de `../IDEIAS-OFS.md`)
 
 Port do lexer Python do Lumina (`../Lumina/lumina/lexer/lexer.py` e `tokens.py`) para OFS.
 

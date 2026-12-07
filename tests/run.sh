@@ -8,7 +8,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 lum="${1:-$here/../../Lumina}"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-fail=0; ok=0; pulados=0
+fail=0; ok=0
 for f in "$lum"/examples/*.lm "$lum"/lumina_core/*.lm "$here"/casos/*.lm; do
     nome="$(basename "$f")"
     python3 -I "$here/dump_lumina.py" "$lum" "$f" > "$tmp/py.txt" 2>/dev/null
@@ -39,5 +39,5 @@ for f in "$lum"/examples/*.lm "$lum"/lumina_core/*.lm "$here"/casos/*.lm; do
         echo "FAIL $nome (primeira diferenca:)"; diff <(norm "$tmp/py.txt") <(norm "$tmp/ofs.txt") | head -4; fail=$((fail+1))
     fi
 done
-echo "resumo: $ok iguais, $fail diferentes, $pulados ignorados"
+echo "resumo: $ok iguais, $fail diferentes"
 [ $fail -eq 0 ]
