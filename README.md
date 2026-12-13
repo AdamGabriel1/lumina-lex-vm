@@ -11,20 +11,16 @@ Port do lexer Python do Lumina (`../Lumina/lumina/lexer/lexer.py` e `tokens.py`)
 | `tests/dump_lumina.py` | Imprime os tokens com o lexer Python, no mesmo formato. |
 | `tests/run.sh` | Paridade: compara a saida do OFS com a do Python em cada arquivo do corpus. |
 | `tests/casos/*.lm` | Casos sinteticos: numeros, escapes, f-string, comentarios, continuacao entre parenteses, blocos, CRLF, UTF-8 e erro. |
-
-## Item 9: maquina virtual de pilha (`vm/lumavm.ofs`)
-
-Maquina de pilha pequena com montador de texto (duas passagens, rotulos) e execucao.
-Instrucoes: `PUSH n DUP POP ADD SUB MUL DIV MOD LT EQ LOAD i STORE i JMP JZ PRINT HALT`; 16 variaveis.
-Erros de montagem e de execucao (divisao por zero, pilha vazia, rotulo ausente, limite de 1.000.000 de passos) voltam como texto.
-Testes: `bash tests/run_vm.sh` (compara com `tests/expected_vm.txt`; 16 casos, incluindo fatorial e soma com laco).
-Limite: `MOD` segue a convencao de C (`-7 MOD 3 = -1`); o Python daria `2`.
+| `vm/lumavm.ofs` | Maquina virtual de pilha (item 9): montador de texto e execucao. |
+| `tests/test_vm.ofs` | Casos da maquina virtual, com a saida esperada em `tests/expected_vm.txt`. |
+| `tests/run_vm.sh` | Regressao da maquina virtual: compara `test_vm.ofs` com `expected_vm.txt`. |
 
 ## Uso
 
 ```bash
-bash tests/run.sh                      # usa ../Lumina ao lado deste repositorio
+bash tests/run.sh                      # lexer: usa ../Lumina ao lado deste repositorio
 bash tests/run.sh /caminho/para/Lumina
+bash tests/run_vm.sh                   # maquina virtual (item 9, nao depende do Lumina)
 LEX_FILE=arquivo.lm /usr/bin/ofs run tools/lexdump.ofs
 ```
 
@@ -52,3 +48,11 @@ O resultado atual: 87 de 87 iguais (79 de tokens, 8 de erro de lexing na mesma l
 ## Por que o formato de saida e texto
 
 O OFS nao tem struct de token com campos dinamicos em array; usar uma linha por token permite comparar com o Python por `diff`, sem precisar de um harness de estruturas.
+
+## Item 9: maquina virtual de pilha (`vm/lumavm.ofs`)
+
+Maquina de pilha pequena com montador de texto (duas passagens, rotulos) e execucao.
+Instrucoes: `PUSH n DUP POP ADD SUB MUL DIV MOD LT EQ LOAD i STORE i JMP JZ PRINT HALT`; 16 variaveis.
+Erros de montagem e de execucao (divisao por zero, pilha vazia, rotulo ausente, limite de 1.000.000 de passos) voltam como texto.
+Testes: `bash tests/run_vm.sh` (compara com `tests/expected_vm.txt`; 20 casos, incluindo fatorial e soma com laco).
+Limite: `MOD` segue a convencao de C (`-7 MOD 3 = -1`); o Python daria `2`.
