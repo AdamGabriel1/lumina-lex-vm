@@ -1,4 +1,4 @@
-// lumavm: maquina virtual de pilha pequena em OFS (item 9 de IDEIAS-OFS.md).
+// lumavm: maquina virtual de pilha pequena em OFS (item 9 do plano do port; o IDEIAS-OFS.md nao esta neste workspace).
 //
 // Linguagem de montagem (uma instrucao por linha; ';' inicia comentario; "rotulo:" define um salto):
 //   PUSH n   DUP   POP   ADD   SUB   MUL   DIV   MOD   LT   EQ

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Paridade entre o lexer OFS (lib/lumina_lex.ofs) e o lexer Python do Lumina.
-# Uso: bash tests/run.sh [RAIZ_DO_LUMINA]   (padrao: ../Projetos/Lumina ao lado deste repositorio)
+# Uso: bash tests/run.sh [RAIZ_DO_LUMINA]   (padrao: ../Lumina ao lado deste repositorio)
 # Para cada examples/*.lm, lumina_core/*.lm e tests/casos/*.lm compara a saida token a token. Quando o Python
 # rejeita o arquivo, compara a posicao (linha e coluna) do erro de lexing.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 lum="${1:-$here/../../Lumina}"
+bash "$here/check_lumina.sh" "$lum" || exit 1
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 fail=0; ok=0
